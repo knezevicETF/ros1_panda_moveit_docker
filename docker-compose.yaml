@@ -1,0 +1,62 @@
+version: '3.8'
+services:
+  archive_ros1:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        USERNAME: user
+        USER_UID: 1000
+        USER_GID: 1000
+
+    container_name: archive_ros1
+    #network_mode: "host"
+    privileged: true
+
+    tty: true
+    stdin_open: true
+
+    volumes:
+      - ./.catkin_ws:/catkin_ws/src
+      - ./limits.conf:/etc/security/limits.conf
+      - /dev:/dev
+
+      # GUI support (set X11_PATH on host, e.g. export X11_PATH=/tmp/.X11-unix)
+      - ${X11_PATH}:/tmp/.X11-unix
+
+      # WSLg support
+      - /run/desktop/mnt/host/wslg:/mnt/wslg:rw
+
+      # VS Code workspace mount
+      - ..:/workspaces:cached
+
+    environment:
+      QT_X11_NO_MITSHM: 1
+      DISPLAY: :0
+
+      # ROS1 networking
+      ROS_MASTER_URI: http://localhost:11311
+      ROS_HOSTNAME: localhost
+
+      # WSLg support (uncomment if using WSLg)
+      #WAYLAND_DISPLAY: wayland-0
+      #XDG_RUNTIME_DIR: /mnt/wslg/runtime-dir
+      #PULSE_SERVER: /mnt/wslg/PulseServer
+
+    cap_add:
+      - SYS_NICE
+
+    ulimits:
+      rtprio: 99
+      rttime: -1
+      #memlock: 8428281856
+
+    # Uncomment the next four lines if you will use a ptrace-based debugger like C++, Go, and Rust.
+    # cap_add:
+    #   - SYS_PTRACE
+    # security_opt:
+    #   - seccomp:unconfined
+
+    # Keeps the container alive for interactive/VS Code dev use
+    command: sleep infinity
